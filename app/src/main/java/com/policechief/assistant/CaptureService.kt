@@ -122,6 +122,40 @@ class CaptureService : Service() {
         panel.addView(label)
         panel.addView(Button(this).apply { text = "Стоп"; textSize = 12f; setOnClickListener { stopSelf() } })
         val params = WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.END; x = pad; y = pad * 8 }
+        var startX = 0
+        var startY = 0
+        var touchX = 0f
+        var touchY = 0f
+        
+        label.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    startX = params.x
+                    startY = params.y
+                    touchX = event.rawX
+                    touchY = event.rawY
+                    true
+                }
+        
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    val bounds = wm.currentWindowMetrics.bounds
+        
+                    params.x = (startX - (event.rawX - touchX).toInt())
+                        .coerceIn(0, (bounds.width() - panel.width).coerceAtLeast(0))
+        
+                    params.y = (startY + (event.rawY - touchY).toInt())
+                        .coerceIn(0, (bounds.height() - panel.height).coerceAtLeast(0))
+        
+                    wm.updateViewLayout(panel, params)
+                    true
+                }
+        
+                android.view.MotionEvent.ACTION_UP -> true
+                android.view.MotionEvent.ACTION_CANCEL -> true
+                else -> false
+            }
+        }
+        
         wm.addView(panel,params)
         overlay = panel
         overlayText = label
